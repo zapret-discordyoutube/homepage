@@ -9,6 +9,12 @@
   var COLORS = { gui: '#4fd1ff', zsg: '#9b7bff', kvn: '#3b82ff', magisk: '#ff6bb3', vpn: '#37e39a', other: '#7b89b3', all: '#4fd1ff' };
 
   function fmt(n) { return Math.round(n).toLocaleString('ru-RU') }
+  /* «Это строка последней версии?»: если сервер прислал у строки булево поле latest (два последних выпуска стабильного канала
+     в переходный период), верим ему; иначе, как раньше, последняя версия одна на канал: latest[канал] === версия. */
+  function isLatest(v, latest) {
+    if (typeof v.latest === 'boolean') return v.latest;
+    return !!v.channel && !!latest && latest[v.channel] === v.version;
+  }
   function short(n) {
     if (n >= 1e6) return (n / 1e6).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' млн';
     if (n >= 1e4) return Math.round(n / 1e3).toLocaleString('ru-RU') + ' тыс.';
@@ -1374,7 +1380,7 @@
         var per = Math.max(1, Math.ceil(total / MAX_DOTS)), n = Math.max(1, Math.round(total / per));
         var latest = s.latest || {}, onLatest = 0, old = '';
         (s.online.versions || []).forEach(function (v) {
-          if (v.channel && latest[v.channel] === v.version) onLatest += v.count;
+          if (isLatest(v, latest)) onLatest += v.count;
           else if (!old && v.version !== 'other') old = v.version;
         });
         info.channel = latest.dev && (s.online.dev || 0) >= (s.online.stable || 0) ? 'dev' : 'stable';
@@ -1566,7 +1572,7 @@
         bar.classList.add('zw-hov');
         var rows = [[null, ' ' + plural(v.count, 'программа', 'программы', 'программ') + ' на связи', fmt(v.count)], [null, ' от всех на связи', pct(v.count / total)]];
         if (v.users) rows.push([null, ' ' + plural(v.users, 'пользователь', 'пользователя', 'пользователей') + ' за сегодня', fmt(v.users)]);
-        var last = !!v.channel && S.latest && S.latest[v.channel] === v.version;
+        var last = isLatest(v, S.latest);
         fillTip(tip, (v.version === 'other' ? 'остальные версии' : v.version + (v.channel ? ' · ' + v.channel : '')) + (last ? ' · последняя' : ''), rows);
         var half = tip.offsetWidth / 2, mid = seg.offsetLeft + seg.offsetWidth / 2;
         tip.style.left = Math.min(wire.clientWidth - half, Math.max(half, mid)) + 'px';
@@ -1579,7 +1585,7 @@
         tip.hidden = true;
       }
       items.forEach(function (v, i) {
-        var now = !!v.channel && S.latest && S.latest[v.channel] === v.version;
+        var now = isLatest(v, S.latest);
         var seg = document.createElement('i');
         seg.style.flexGrow = String(v.count);
         seg.tabIndex = 0;
@@ -1976,7 +1982,7 @@
       put('users-word', plural(users, 'пользователь', 'пользователя', 'пользователей'));
 
       var latest = s.latest || {}, onLatest = 0;
-      (s.online.versions || []).forEach(function (v) { if (v.channel && latest[v.channel] === v.version) onLatest += v.count });
+      (s.online.versions || []).forEach(function (v) { if (isLatest(v, latest)) onLatest += v.count });
       put('share', online ? pct(onLatest / online) : '—');
       show('latest-dev', !!latest.dev); put('latest-dev', latest.dev || '—');
       show('latest-stable', !!latest.stable); put('latest-stable', latest.stable || '—');

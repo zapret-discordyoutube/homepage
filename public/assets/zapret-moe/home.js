@@ -1557,6 +1557,21 @@
       box.hidden = !any;
     }
 
+    /* итоги обновлений по каналам: сервер считает Stable и Dev отдельно (updates_24h_by_channel) */
+    function drawChannels() {
+      var box = q('.zw-chan'), list = box.querySelector('.zw-list'), by = S.updates_24h_by_channel || {};
+      var names = { stable: 'Stable', dev: 'Dev' };
+      var keys = ['stable', 'dev'].filter(function (k) { var c = by[k]; return c && (c.grants > 0 || c.done > 0 || c.failed > 0) });
+      list.textContent = '';
+      box.hidden = !keys.length;
+      keys.forEach(function (k) {
+        var c = by[k], li = document.createElement('li');
+        var name = document.createElement('b'); name.textContent = names[k]; li.appendChild(name);
+        li.appendChild(document.createTextNode(' выдано ' + fmt(c.grants || 0) + ' · обновилось ' + fmt(c.done || 0) + ' · не вышло ' + fmt(c.failed || 0)));
+        list.appendChild(li);
+      });
+    }
+
     function drawVersions() {
       var wire = q('.zw-wire'), bar = wire.querySelector('.zw-bar'), list = wire.querySelector('.zw-list'), tip = wire.querySelector('.zp-tip');
       var items = (S.online.versions || []).filter(function (v) { return v.count > 0 });
@@ -2018,6 +2033,7 @@
       drawActivity();
       drawTail();
       drawWhy();
+      drawChannels();
       /* графики появляются плавно один раз — когда раздел на экране */
       drawCharts(first && seen);
       first = false;
